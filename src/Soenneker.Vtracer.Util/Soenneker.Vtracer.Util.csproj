@@ -47,9 +47,9 @@
     <ItemGroup>
         <PackageReference Include="Soenneker.Vtracer.Linux" Version="11.0.5" />
         <PackageReference Include="Soenneker.Vtracer.Windows" Version="11.0.7" />
-        <PackageReference Include="Soenneker.Utils.File" Version="11.0.2355" />
-        <PackageReference Include="Soenneker.Utils.Process" Version="11.0.1630" />
-        <PackageReference Include="Soenneker.Utils.Paths.Resources" Version="11.0.334" />
+        <PackageReference Include="Soenneker.Utils.File" Version="11.0.2356" />
+        <PackageReference Include="Soenneker.Utils.Process" Version="11.0.1632" />
+        <PackageReference Include="Soenneker.Utils.Paths.Resources" Version="11.0.336" />
         <PackageReference Include="Soenneker.Utils.PooledStringBuilders" Version="11.0.47" />
     </ItemGroup>
 </Project>
