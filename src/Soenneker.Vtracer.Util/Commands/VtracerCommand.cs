@@ -52,14 +52,16 @@ public sealed class VtracerCommand : IVtracerCommand
     internal static string Build(IVtracerCommand command)
     {
         ArgumentNullException.ThrowIfNull(command);
-        var builder = new PooledStringBuilder(CalculateCapacity(command));
+        var builder = new PooledStringBuilder(stackalloc char[512]);
 
         try
         {
             var hasValue = false;
 
-            foreach (KeyValuePair<string, string?> option in command.Options)
+            IReadOnlyList<KeyValuePair<string, string?>> options = command.Options;
+            for (int i = 0; i < options.Count; i++)
             {
+                KeyValuePair<string, string?> option = options[i];
                 if (!IsValidName(option.Key))
                     throw new InvalidOperationException($"'{option.Key}' is not a valid vtracer option name.");
 
@@ -74,10 +76,11 @@ public sealed class VtracerCommand : IVtracerCommand
                 AppendQuoted(ref builder, option.Value);
             }
 
-            foreach (string argument in command.Arguments)
+            IReadOnlyList<string> arguments = command.Arguments;
+            for (int i = 0; i < arguments.Count; i++)
             {
                 AppendSeparator(ref builder, ref hasValue);
-                AppendQuoted(ref builder, argument);
+                AppendQuoted(ref builder, arguments[i]);
             }
 
             return builder.ToString();
@@ -89,19 +92,6 @@ public sealed class VtracerCommand : IVtracerCommand
     }
 
     public override string ToString() => Build(this);
-
-    private static int CalculateCapacity(IVtracerCommand command)
-    {
-        var capacity = command.Arguments.Count + command.Options.Count;
-
-        foreach (string argument in command.Arguments)
-            capacity += argument.Length + 2;
-
-        foreach (KeyValuePair<string, string?> option in command.Options)
-            capacity += option.Key.Length + 2 + (option.Value?.Length ?? 0) + (option.Value is null ? 0 : 3);
-
-        return Math.Max(capacity, 32);
-    }
 
     private static void AppendSeparator(ref PooledStringBuilder builder, ref bool hasValue)
     {
