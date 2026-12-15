@@ -49,7 +49,7 @@
         <PackageReference Include="Soenneker.Vtracer.Linux" Version="11.0.24" />
         <PackageReference Include="Soenneker.Vtracer.Windows" Version="11.0.24" />
         <PackageReference Include="Soenneker.Utils.File" Version="11.0.2402" />
-        <PackageReference Include="Soenneker.Utils.Process" Version="11.0.1669" />
+        <PackageReference Include="Soenneker.Utils.Process" Version="11.0.1670" />
         <PackageReference Include="Soenneker.Utils.Paths.Resources" Version="11.0.374" />
         <PackageReference Include="Soenneker.Utils.PooledStringBuilders" Version="11.0.53" />
     </ItemGroup>
