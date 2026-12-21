@@ -53,11 +53,12 @@ public sealed class VtracerCommand : IVtracerCommand
         {
             var hasValue = false;
 
-            IReadOnlyList<KeyValuePair<string, string?>>? options = command is VtracerCommand native ? native._options : command.Options;
+            var native = command as VtracerCommand;
+            IReadOnlyList<KeyValuePair<string, string?>>? options = native is null ? command.Options : native._options;
             for (int i = 0; i < (options?.Count ?? 0); i++)
             {
                 KeyValuePair<string, string?> option = options![i];
-                if (!IsValidName(option.Key))
+                if (native is null && !IsValidName(option.Key))
                     throw new InvalidOperationException($"'{option.Key}' is not a valid vtracer option name.");
 
                 AppendSeparator(ref builder, ref hasValue);
@@ -71,7 +72,7 @@ public sealed class VtracerCommand : IVtracerCommand
                 AppendQuoted(ref builder, option.Value);
             }
 
-            IReadOnlyList<string>? arguments = command is VtracerCommand local ? local._arguments : command.Arguments;
+            IReadOnlyList<string>? arguments = native is null ? command.Arguments : native._arguments;
             for (int i = 0; i < (arguments?.Count ?? 0); i++)
             {
                 AppendSeparator(ref builder, ref hasValue);
