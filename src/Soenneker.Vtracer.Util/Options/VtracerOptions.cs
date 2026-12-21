@@ -77,9 +77,9 @@ public sealed class VtracerOptions
             throw new ArgumentOutOfRangeException(name, value, $"Must be between {minimum} and {maximum}.");
     }
 
-    private static void Choice(string? value, string name, params string[] allowed)
+    private static void Choice(string? value, string name, params ReadOnlySpan<string> allowed)
     {
-        if (value is not null && Array.IndexOf(allowed, value) < 0)
-            throw new ArgumentException($"Must be one of: {string.Join(", ", allowed)}.", name);
+        if (value is not null && !allowed.Contains(value))
+            throw new ArgumentException($"Must be one of: {string.Join(", ", allowed.ToArray())}.", name);
     }
 }

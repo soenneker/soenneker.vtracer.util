@@ -18,6 +18,11 @@ namespace Soenneker.Vtracer.Util;
 public sealed class VtracerUtil(IProcessUtil processUtil, IDirectoryUtil directoryUtil, IFileUtil fileUtil,
     IResourcesPathUtil resourcesPathUtil) : IVtracerUtil
 {
+    private static readonly string _relativePath = OperatingSystem.IsWindows()
+        ? Path.Combine("win-x64", "vtracer", "vtracer.exe")
+        : Path.Combine("linux-x64", "vtracer", "vtracer");
+    private static readonly string _runtimePath = Path.Combine("win-x64", "vcruntime", "vcruntime140.dll");
+
     public async ValueTask<List<string>> Run(string arguments, string? workingDirectory = null, bool log = true,
         CancellationToken cancellationToken = default)
     {
@@ -25,10 +30,7 @@ public sealed class VtracerUtil(IProcessUtil processUtil, IDirectoryUtil directo
         if (RuntimeInformation.ProcessArchitecture != Architecture.X64 || (!OperatingSystem.IsWindows() && !OperatingSystem.IsLinux()))
             throw new PlatformNotSupportedException("Soenneker.Vtracer.Util supports Windows x64 and Linux x64.");
 
-        string relativePath = OperatingSystem.IsWindows()
-            ? Path.Combine("win-x64", "vtracer", "vtracer.exe")
-            : Path.Combine("linux-x64", "vtracer", "vtracer");
-        string executablePath = await resourcesPathUtil.GetResourceFilePath(relativePath, cancellationToken);
+        string executablePath = await resourcesPathUtil.GetResourceFilePath(_relativePath, cancellationToken);
         if (!await fileUtil.Exists(executablePath, cancellationToken))
             throw new FileNotFoundException("The bundled VTracer executable was not found.", executablePath);
 
@@ -44,7 +46,7 @@ public sealed class VtracerUtil(IProcessUtil processUtil, IDirectoryUtil directo
         if (OperatingSystem.IsWindows())
         {
             string runtimePath = await resourcesPathUtil.GetResourceFilePath(
-                Path.Combine("win-x64", "vcruntime", "vcruntime140.dll"), cancellationToken);
+                _runtimePath, cancellationToken);
             if (!await fileUtil.Exists(runtimePath, cancellationToken))
                 throw new FileNotFoundException("The bundled Visual C++ runtime was not found.", runtimePath);
             string runtimeDirectory = Path.GetDirectoryName(Path.GetFullPath(runtimePath))!;
@@ -79,7 +81,7 @@ public sealed class VtracerUtil(IProcessUtil processUtil, IDirectoryUtil directo
         string output = Path.GetFullPath(outputPath);
         if (!await fileUtil.Exists(input, cancellationToken))
             throw new FileNotFoundException("The input image was not found.", input);
-        if (!Path.GetExtension(output).Equals(".svg", StringComparison.OrdinalIgnoreCase))
+        if (!Path.GetExtension(output.AsSpan()).Equals(".svg", StringComparison.OrdinalIgnoreCase))
             throw new ArgumentException("The output path must have the .svg extension.", nameof(outputPath));
         if (string.Equals(input, output, OperatingSystem.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal))
             throw new ArgumentException("Input and output paths must differ.", nameof(outputPath));

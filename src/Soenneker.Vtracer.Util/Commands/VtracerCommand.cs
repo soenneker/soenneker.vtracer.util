@@ -8,24 +8,19 @@ using Soenneker.Utils.PooledStringBuilders;
 namespace Soenneker.Vtracer.Util.Commands;
 public sealed class VtracerCommand : IVtracerCommand
 {
-    private readonly List<string> _arguments = [];
-    private readonly List<KeyValuePair<string, string?>> _options = [];
-    private readonly ReadOnlyCollection<string> _readOnlyArguments;
-    private readonly ReadOnlyCollection<KeyValuePair<string, string?>> _readOnlyOptions;
+    private List<string>? _arguments;
+    private List<KeyValuePair<string, string?>>? _options;
+    private ReadOnlyCollection<string>? _readOnlyArguments;
+    private ReadOnlyCollection<KeyValuePair<string, string?>>? _readOnlyOptions;
 
-    public IReadOnlyList<string> Arguments => _readOnlyArguments;
+    public IReadOnlyList<string> Arguments => _readOnlyArguments ??= (_arguments ??= []).AsReadOnly();
 
-    public IReadOnlyList<KeyValuePair<string, string?>> Options => _readOnlyOptions;
-    public VtracerCommand()
-    {
-        _readOnlyArguments = _arguments.AsReadOnly();
-        _readOnlyOptions = _options.AsReadOnly();
-    }
+    public IReadOnlyList<KeyValuePair<string, string?>> Options => _readOnlyOptions ??= (_options ??= []).AsReadOnly();
 
     public IVtracerCommand AddArgument(object value)
     {
         ArgumentNullException.ThrowIfNull(value);
-        _arguments.Add(Format(value));
+        (_arguments ??= []).Add(Format(value));
         return this;
     }
 
@@ -34,7 +29,7 @@ public sealed class VtracerCommand : IVtracerCommand
         ArgumentException.ThrowIfNullOrWhiteSpace(name);
         ArgumentNullException.ThrowIfNull(value);
         ValidateName(name);
-        _options.Add(new KeyValuePair<string, string?>(name, Format(value)));
+        (_options ??= []).Add(new KeyValuePair<string, string?>(name, Format(value)));
         return this;
     }
 
@@ -44,7 +39,7 @@ public sealed class VtracerCommand : IVtracerCommand
         ValidateName(name);
 
         if (enabled)
-            _options.Add(new KeyValuePair<string, string?>(name, null));
+            (_options ??= []).Add(new KeyValuePair<string, string?>(name, null));
 
         return this;
     }
@@ -58,10 +53,10 @@ public sealed class VtracerCommand : IVtracerCommand
         {
             var hasValue = false;
 
-            IReadOnlyList<KeyValuePair<string, string?>> options = command.Options;
-            for (int i = 0; i < options.Count; i++)
+            IReadOnlyList<KeyValuePair<string, string?>>? options = command is VtracerCommand native ? native._options : command.Options;
+            for (int i = 0; i < (options?.Count ?? 0); i++)
             {
-                KeyValuePair<string, string?> option = options[i];
+                KeyValuePair<string, string?> option = options![i];
                 if (!IsValidName(option.Key))
                     throw new InvalidOperationException($"'{option.Key}' is not a valid vtracer option name.");
 
@@ -76,11 +71,11 @@ public sealed class VtracerCommand : IVtracerCommand
                 AppendQuoted(ref builder, option.Value);
             }
 
-            IReadOnlyList<string> arguments = command.Arguments;
-            for (int i = 0; i < arguments.Count; i++)
+            IReadOnlyList<string>? arguments = command is VtracerCommand local ? local._arguments : command.Arguments;
+            for (int i = 0; i < (arguments?.Count ?? 0); i++)
             {
                 AppendSeparator(ref builder, ref hasValue);
-                AppendQuoted(ref builder, arguments[i]);
+                AppendQuoted(ref builder, arguments![i]);
             }
 
             return builder.ToString();
@@ -115,30 +110,22 @@ public sealed class VtracerCommand : IVtracerCommand
         }
 
         builder.Append('"');
-        var backslashCount = 0;
-
-        foreach (char character in value)
+        ReadOnlySpan<char> remaining = value;
+        while (true)
         {
-            if (character == '\\')
-            {
-                backslashCount++;
-                continue;
-            }
+            int quote = remaining.IndexOf('"');
+            ReadOnlySpan<char> segment = quote < 0 ? remaining : remaining[..quote];
+            builder.Append(segment);
+            // Double only backslashes immediately before a quote or the closing delimiter.
+            int trailing = segment.Length - segment.TrimEnd('\\').Length;
+            if (trailing != 0)
+                builder.Append('\\', trailing);
+            if (quote < 0)
+                break;
 
-            if (character == '"')
-            {
-                builder.Append('\\', (backslashCount * 2) + 1);
-                builder.Append('"');
-                backslashCount = 0;
-                continue;
-            }
-
-            builder.Append('\\', backslashCount);
-            builder.Append(character);
-            backslashCount = 0;
+            builder.Append("\\\"");
+            remaining = remaining[(quote + 1)..];
         }
-
-        builder.Append('\\', backslashCount * 2);
         builder.Append('"');
     }
 
