@@ -96,13 +96,13 @@ public sealed class VtracerUtil(IProcessUtil processUtil, IDirectoryUtil directo
             options?.Apply(command);
             await Execute(command, outputDirectory, log: false, cancellationToken: cancellationToken);
             cancellationToken.ThrowIfCancellationRequested();
-            if (!File.Exists(temporaryOutput) || new FileInfo(temporaryOutput).Length == 0)
+            if (!await fileUtil.Exists(temporaryOutput, cancellationToken) || new FileInfo(temporaryOutput).Length == 0)
                 throw new InvalidDataException("VTracer did not produce a nonempty SVG.");
             File.Move(temporaryOutput, output, overwrite: true);
         }
         finally
         {
-            File.Delete(temporaryOutput);
+            await fileUtil.Delete(temporaryOutput);
         }
     }
 }
