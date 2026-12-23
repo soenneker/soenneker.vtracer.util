@@ -69,14 +69,14 @@ public sealed class VtracerCommand : IVtracerCommand
                     continue;
 
                 AppendSeparator(ref builder, ref hasValue);
-                AppendQuoted(ref builder, option.Value);
+                builder.AppendQuotedArgument(option.Value);
             }
 
             IReadOnlyList<string>? arguments = native is null ? command.Arguments : native._arguments;
             for (int i = 0; i < (arguments?.Count ?? 0); i++)
             {
                 AppendSeparator(ref builder, ref hasValue);
-                AppendQuoted(ref builder, arguments![i]);
+                builder.AppendQuotedArgument(arguments![i]);
             }
 
             return builder.ToString();
@@ -95,39 +95,6 @@ public sealed class VtracerCommand : IVtracerCommand
             builder.Append(' ');
         else
             hasValue = true;
-    }
-
-    private static void AppendQuoted(ref PooledStringBuilder builder, string value)
-    {
-        bool requiresQuotes = value.Length == 0;
-
-        for (var index = 0; index < value.Length && !requiresQuotes; index++)
-            requiresQuotes = char.IsWhiteSpace(value[index]) || value[index] == '"';
-
-        if (!requiresQuotes)
-        {
-            builder.Append(value);
-            return;
-        }
-
-        builder.Append('"');
-        ReadOnlySpan<char> remaining = value;
-        while (true)
-        {
-            int quote = remaining.IndexOf('"');
-            ReadOnlySpan<char> segment = quote < 0 ? remaining : remaining[..quote];
-            builder.Append(segment);
-            // Double only backslashes immediately before a quote or the closing delimiter.
-            int trailing = segment.Length - segment.TrimEnd('\\').Length;
-            if (trailing != 0)
-                builder.Append('\\', trailing);
-            if (quote < 0)
-                break;
-
-            builder.Append("\\\"");
-            remaining = remaining[(quote + 1)..];
-        }
-        builder.Append('"');
     }
 
     private static string Format(object value) => value switch
